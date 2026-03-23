@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Pepe Pro</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: black;
+    color: white;
+    text-align: center;
+}
+
+#login, #registro {
+    margin-top: 80px;
+}
+
+input {
+    padding: 5px;
+    margin: 5px;
+}
+
+button {
+    background: lime;
+    border: none;
+    padding: 5px;
+    cursor: pointer;
+}
+
+#chatBox {
+    display: none;
+}
+
+#chat {
+    width: 420px;
+    margin: auto;
+    height: 450px;
+    overflow-y: auto;
+    border: 2px solid lime;
+    padding: 10px;
+}
+
+.mensaje {
+    margin: 5px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+    <h2>🔐 Iniciar sesión</h2>
+    <input id="user" placeholder="Usuario"><br>
+    <input id="pass" type="password" placeholder="Contraseña"><br>
+    <button onclick="login()">Entrar</button><br><br>
+    <button onclick="mostrarRegistro()">Registrarse</button>
+    <p id="error"></p>
+</div>
+
+<!-- REGISTRO -->
+<div id="registro" style="display:none;">
+    <h2>📝 Registro</h2>
+    <input id="newUser" placeholder="Nuevo usuario"><br>
+    <input id="newPass" type="password" placeholder="Nueva contraseña"><br>
+    <button onclick="registrar()">Crear cuenta</button><br><br>
+    <button onclick="volverLogin()">Volver</button>
+    <p id="msg"></p>
+</div>
+
+<!-- CHAT -->
+<div id="chatBox">
+    <h1>💻 Pepe Hacker Pro</h1>
+    <div id="chat"></div>
+    <input id="input" placeholder="Pregunta lo que sea...">
+    <button onclick="responder()">Enviar</button>
+</div>
+
+<script>
+// 🔐 CAMBIAR PANTALLAS
+function mostrarRegistro() {
+    document.getElementById("login").style.display = "none";
+    document.getElementById("registro").style.display = "block";
+}
+
+function volverLogin() {
+    document.getElementById("registro").style.display = "none";
+    document.getElementById("login").style.display = "block";
+}
+
+// 💾 REGISTRO
+function registrar() {
+    let user = document.getElementById("newUser").value;
+    let pass = document.getElementById("newPass").value;
+
+    if (!user || !pass) {
+        document.getElementById("msg").innerText = "⚠️ Completa todo";
+        return;
+    }
+
+    let usuarios = JSON.parse(localStorage.getItem("usuarios")) || [];
+
+    usuarios.push({user, pass});
+    localStorage.setItem("usuarios", JSON.stringify(usuarios));
+
+    document.getElementById("msg").innerText = "✅ Cuenta creada";
+
+    setTimeout(volverLogin, 1000);
+}
+
+// 🔐 LOGIN
+function login() {
+    let user = document.getElementById("user").value;
+    let pass = document.getElementById("pass").value;
+
+    let usuarios = JSON.parse(localStorage.getItem("usuarios")) || [];
+
+    let encontrado = usuarios.find(u => u.user === user && u.pass === pass);
+
+    if (encontrado) {
+        document.getElementById("login").style.display = "none";
+        document.getElementById("chatBox").style.display = "block";
+    } else {
+        document.getElementById("error").innerText = "❌ Datos incorrectos";
+    }
+}
+
+// 🔊 VOZ
+function hablar(texto) {
+    let voz = new SpeechSynthesisUtterance(texto);
+    voz.lang = "es-ES";
+    speechSynthesis.speak(voz);
+}
+
+// 💬 CHAT
+async function responder() {
+    let input = document.getElementById("input").value;
+    let chat = document.getElementById("chat");
+
+    if (!input.trim()) return;
+
+    chat.innerHTML += "<div class='mensaje'>🧑 Tú: " + input + "</div>";
+
+    let texto = input.toLowerCase();
+    let respuesta = "";
+
+    function pepe(msg) {
+        return "💻 Pepe: " + msg;
+    }
+
+    // COMANDO ABRE
+    if (texto.includes("abre")) {
+        respuesta = pepe("Abriendo 😎");
+        chat.innerHTML += "<div class='mensaje'>" + respuesta + "</div>";
+        hablar("Abriendo");
+        document.getElementById("input").value = "";
+        return;
+    }
+
+    // CONVERSACIÓN
+    if (texto.includes("hola")) {
+        respuesta = pepe("Hola 😎 ¿cómo estás?");
+    }
+    else if (texto.includes("como estas") || texto.includes("cómo estás")) {
+        respuesta = pepe("Bien y tú 😄");
+    }
+    else if (texto.includes("bien")) {
+        respuesta = pepe("Que bueno 😎");
+    }
+    else {
+
+        chat.innerHTML += "<div class='mensaje'>💻 Pepe: Buscando... 🌐</div>";
+
+        let pregunta = texto
+            .replace("que es", "")
+            .replace("quien es", "")
+            .replace("explica", "")
+            .trim();
+
+        try {
+            let wiki = await fetch("https://es.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(pregunta));
+            let data = await wiki.json();
+
+            if (data.extract) {
+                respuesta = pepe(data.extract);
+            } else {
+                respuesta = pepe("No encontré info 😢");
+            }
+
+        } catch {
+            respuesta = pepe("Error 😵");
+        }
+
+        let mensajes = document.getElementsByClassName("mensaje");
+        mensajes[mensajes.length - 1].innerHTML = respuesta;
+
+        chat.scrollTop = chat.scrollHeight;
+        document.getElementById("input").value = "";
+        return;
+    }
+
+    chat.innerHTML += "<div class='mensaje'>" + respuesta + "</div>";
+    chat.scrollTop = chat.scrollHeight;
+    document.getElementById("input").value = "";
+}
+</script>
+
+</body>
+</html>
